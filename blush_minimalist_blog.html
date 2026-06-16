@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>blush. — a quiet space</title>
+    
+    <!-- Premium Fonts Setup -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS Engine -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Lora', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        blush: {
+                            50: '#fffbfb',
+                            100: '#fdf1f0',
+                            200: '#fbe4e2',
+                            300: '#f6c7c4',
+                            400: '#eda29e',
+                            500: '#df7670',
+                            600: '#ca524c',
+                            700: '#a73934',
+                        },
+                        stone: {
+                            900: '#1c1917',
+                            800: '#292524',
+                            700: '#44403c',
+                            600: '#57534e',
+                            500: '#78716c',
+                            400: '#a8a29e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #faf0ef; /* Cozy warm light-pink hue */
+            color: #44403c;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-y: scroll;
+        }
+
+        /* Delicate decorative backdrops */
+        .ambient-soft-glow {
+            background: radial-gradient(circle, rgba(251,228,226,0.5) 0%, rgba(250,240,239,0) 80%);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #faf0ef;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #eda29e;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #df7670;
+        }
+
+        /* Elegant SPA transitions between pages */
+        .page-transition {
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="relative min-h-screen pb-20 selection:bg-blush-200">
+
+    <div class="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
+        <div class="absolute -top-[10%] -left-[10%] w-[50vw] h-[50vw] rounded-full ambient-soft-glow"></div>
+        <div class="absolute bottom-[10%] -right-[10%] w-[50vw] h-[50vw] rounded-full ambient-soft-glow"></div>
+    </div>
+
+    <!-- Active Server Indicator Badge -->
+    <div class="fixed top-4 right-4 z-50 flex items-center gap-1.5 px-3 py-1.5 bg-white/80 backdrop-blur border border-blush-200/50 rounded-full shadow-sm text-[11px] font-medium text-stone-600 transition-all">
+        <span id="serverIndicatorDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="serverIndicatorText">Connecting...</span>
+    </div>
+
+    <div id="view-feed" class="page-transition max-w-xl mx-auto px-5 pt-20">
+        
+        <!-- Minimalist Header -->
+        <header class="text-center mb-16">
+            <h1 class="font-serif text-5xl tracking-tight text-stone-900 mb-2 font-light">
+                blush<span class="text-blush-400 font-sans">.</span>
+            </h1>
+            <p class="text-[12px] font-medium tracking-widest text-stone-400 uppercase">
+                a quiet, shared space for raw thoughts
+            </p>
+        </header>
+
+        <!-- Separate Page Action Button -->
+        <div class="text-center mb-16">
+            <button onclick="navigateTo('publish')" 
+                class="group inline-flex items-center gap-2.5 px-7 py-3 bg-white hover:bg-blush-100 border border-blush-200 hover:border-blush-300 rounded-full text-stone-800 font-medium text-sm shadow-sm transition-all hover:shadow hover:-translate-y-0.5 active:translate-y-0 duration-300">
+                <span class="text-blush-500 font-light text-base group-hover:rotate-90 transition-transform duration-300">+</span>
+                <span>Write a new entry</span>
+            </button>
+        </div>
+
+        <!-- Search / Filter bar -->
+        <div class="flex items-center justify-between border-b border-blush-200/50 pb-4 mb-8">
+            <span class="font-serif text-sm italic text-stone-500" id="feedCountText">Starting fresh...</span>
+            <div class="relative">
+                <input type="text" id="searchInput"
+                    class="bg-white/40 border border-blush-200/40 focus:border-blush-300 focus:outline-none px-4 py-1.5 rounded-full text-xs text-stone-700 placeholder-stone-400 transition-all w-44 focus:w-56"
+                    placeholder="Search titles or thoughts...">
+            </div>
+        </div>
+
+        <!-- Feed Loader Indicator -->
+        <div id="loadingState" class="py-12 text-center space-y-3">
+            <div class="inline-block animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blush-400"></div>
+            <p class="text-xs text-stone-400 font-serif italic">Syncing with live networks...</p>
+        </div>
+
+        <!-- Empty State (No blogs published yet) -->
+        <div id="emptyState" class="hidden py-16 text-center space-y-4">
+            <div class="text-3xl text-blush-300">❀</div>
+            <p class="text-stone-500 font-serif italic">The journal page is perfectly blank.</p>
+            <p class="text-stone-400 text-xs">Be the very first contributor by writing an entry above.</p>
+        </div>
+
+        <!-- Main Blog Posts List -->
+        <main id="blogFeed" class="space-y-16"></main>
+
+    </div>
+
+    <div id="view-publish" class="page-transition hidden opacity-0 translate-y-4 max-w-xl mx-auto px-5 pt-20">
+        
+        <!-- Back Navigation Header -->
+        <div class="mb-10">
+            <button onclick="navigateTo('feed')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-400 hover:text-stone-600 transition-colors uppercase tracking-wider">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Back to journal</span>
+            </button>
+        </div>
+
+        <!-- Disctraction-Free Writing Station -->
+        <section class="bg-white/60 backdrop-blur-md border border-blush-200/60 rounded-3xl p-6 sm:p-10 shadow-sm relative">
+            <div class="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1 bg-blush-100/50 rounded-full text-[10px] font-semibold text-blush-600 uppercase tracking-widest">
+                <span class="w-1.5 h-1.5 rounded-full bg-blush-400 animate-pulse"></span>
+                Publishing Room
+            </div>
+
+            <h2 class="font-serif text-3xl font-light text-stone-800 mb-2">Write an entry</h2>
+            <p class="text-xs text-stone-400 mb-8 leading-relaxed">
+                Take a quiet breath and let your thoughts take physical shape. Once shared, your piece is readable across all server systems instantly.
+            </p>
+
+            <form id="publishForm" class="space-y-6">
+                <!-- Title input -->
+                <div>
+                    <label for="postTitle" class="sr-only">Title</label>
+                    <input type="text" id="postTitle" required
+                        class="w-full bg-transparent border-b border-blush-200 focus:border-blush-500 focus:outline-none py-2 text-stone-800 font-serif text-xl placeholder-stone-400/70 transition-colors"
+                        placeholder="Give your writing a title...">
+                </div>
+
+                <!-- Author signature -->
+                <div class="flex items-center gap-2">
+                    <span class="text-stone-400 text-sm font-serif italic">signed by</span>
+                    <input type="text" id="postAuthor"
+                        class="w-full bg-transparent border-b border-blush-200/40 focus:border-blush-400 focus:outline-none py-1 text-stone-700 text-sm placeholder-stone-400/70 transition-colors"
+                        placeholder="Anonymous (or your name)">
+                </div>
+
+                <!-- Content textarea -->
+                <div>
+                    <label for="postContent" class="sr-only">Writing sheet</label>
+                    <textarea id="postContent" required rows="9"
+                        class="w-full bg-transparent focus:outline-none py-2 text-stone-700 leading-relaxed font-serif text-base placeholder-stone-400/70 transition-colors resize-none border-b border-blush-200/30"
+                        placeholder="Begin writing your story..."></textarea>
+                </div>
+
+                <!-- Actions and Submit -->
+                <div class="flex items-center justify-between pt-2">
+                    <span id="wordCounter" class="text-xs text-stone-400">0 words</span>
+                    
+                    <button type="submit" id="publishBtn"
+                        class="inline-flex items-center gap-2 bg-blush-400 hover:bg-blush-500 text-white font-medium text-sm px-7 py-3 rounded-full transition-all shadow-md shadow-blush-400/15 active:scale-95">
+                        <span>Publish Entry</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </div>
+
+    <!-- Floating Elegant Toast Alert -->
+    <div id="toast" class="fixed bottom-6 right-6 px-5 py-3.5 rounded-2xl shadow-lg transition-all duration-300 transform translate-y-12 opacity-0 pointer-events-none flex items-center space-x-2 text-xs font-semibold z-50">
+        <span id="toastMessage">Successfully processed.</span>
+    </div>
+
+    <!-- Firestore / Firebase Module Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global context parameters for runtime execution
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'blush-blog-server-sync';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "demo-api-key",
+            authDomain: "demo.firebaseapp.com",
+            projectId: "demo-project",
+            storageBucket: "demo.appspot.com",
+            messagingSenderId: "12345678",
+            appId: "1:123:web:abc"
+        };
+        const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth;
+        let blogsList = [];
+        let commentsList = [];
+        let expandedCommentsMap = new Set(); 
+
+        // Local storage interaction keys
+        const getLikedPosts = () => JSON.parse(localStorage.getItem('blush_liked_posts_v2') || '[]');
+        const toggleLikedPost = (id) => {
+            const liked = getLikedPosts();
+            const index = liked.indexOf(id);
+            if (index > -1) {
+                liked.splice(index, 1);
+            } else {
+                liked.push(id);
+            }
+            localStorage.setItem('blush_liked_posts_v2', JSON.stringify(liked));
+            return index === -1; 
+        };
+
+        async function initApp() {
+            try {
+                // Initialize database engine
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Wait for secure auth token priority (Rule 3 Compliance)
+                if (token) {
+                    await signInWithCustomToken(auth, token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Update system indicator state to Online
+                const indicatorDot = document.getElementById('serverIndicatorDot');
+                const indicatorText = document.getElementById('serverIndicatorText');
+                indicatorDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                indicatorText.textContent = "Multi-Server Sync Enabled";
+
+                // Setup live real-time streams
+                setupFirestoreListeners();
+                setupFormHandlers();
+            } catch (error) {
+                console.warn("Server connection restricted, defaulting to Local Node Sync: ", error);
+                const indicatorDot = document.getElementById('serverIndicatorDot');
+                const indicatorText = document.getElementById('serverIndicatorText');
+                indicatorDot.className = "w-2 h-2 rounded-full bg-rose-400";
+                indicatorText.textContent = "Local Server Active";
+
+                setupLocalFallback();
+            }
+        }
+
+        function setupFirestoreListeners() {
+            // Blogs Listener (Rule 1 Strict Path Implementation)
+            const blogsCollection = collection(db, 'artifacts', appId, 'public', 'data', 'blogs');
+            onSnapshot(blogsCollection, (snapshot) => {
+                blogsList = [];
+                snapshot.forEach(doc => {
+                    blogsList.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Sort array purely in memory (Rule 2 Optimization)
+                blogsList.sort((a, b) => {
+                    const timeA = a.createdAt?.seconds || 0;
+                    const timeB = b.createdAt?.seconds || 0;
+                    return timeB - timeA;
+                });
+
+                document.getElementById('loadingState').classList.add('hidden');
+                updateFeed();
+            }, (error) => {
+                console.error("Blogs Listener Error:", error);
+                showToast("Server lookup interrupted. Retrying...", "error");
+            });
+
+            // Comments Listener
+            const commentsCollection = collection(db, 'artifacts', appId, 'public', 'data', 'comments');
+            onSnapshot(commentsCollection, (snapshot) => {
+                commentsList = [];
+                snapshot.forEach(doc => {
+                    commentsList.push({ id: doc.id, ...doc.data() });
+                });
+                updateFeed();
+            }, (error) => {
+                console.error("Comments Listener Error:", error);
+            });
+        }
+
+        // Fallback execution block if cloud servers cannot be located
+        function setupLocalFallback() {
+            document.getElementById('loadingState').classList.add('hidden');
+            blogsList = JSON.parse(localStorage.getItem('local_fallback_blogs') || '[]');
+            commentsList = JSON.parse(localStorage.getItem('local_fallback_comments') || '[]');
+            updateFeed();
+            setupFormHandlers(true);
+        }
+
+        window.navigateTo = function(targetView) {
+            const feedView = document.getElementById('view-feed');
+            const publishView = document.getElementById('view-publish');
+
+            if (targetView === 'feed') {
+                // Smooth slide out publish page and display feed page
+                publishView.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => {
+                    publishView.classList.add('hidden');
+                    feedView.classList.remove('hidden');
+                    setTimeout(() => {
+                        feedView.classList.remove('opacity-0', 'translate-y-4');
+                    }, 50);
+                }, 300);
+            } else if (targetView === 'publish') {
+                // Smooth slide out feed page and display publish page
+                feedView.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => {
+                    feedView.classList.add('hidden');
+                    publishView.classList.remove('hidden');
+                    setTimeout(() => {
+                        publishView.classList.remove('opacity-0', 'translate-y-4');
+                    }, 50);
+                }, 300);
+            }
+        };
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const msgSpan = document.getElementById('toastMessage');
+            
+            msgSpan.textContent = message;
+            
+            if (type === "success") {
+                toast.className = "fixed bottom-6 right-6 px-5 py-3.5 rounded-2xl shadow-md transition-all duration-300 transform translate-y-0 opacity-100 flex items-center space-x-2 text-xs font-semibold bg-stone-900 text-stone-100 z-50";
+            } else {
+                toast.className = "fixed bottom-6 right-6 px-5 py-3.5 rounded-2xl shadow-md transition-all duration-300 transform translate-y-0 opacity-100 flex items-center space-x-2 text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 z-50";
+            }
+
+            setTimeout(() => {
+                toast.className = "fixed bottom-6 right-6 px-5 py-3.5 rounded-2xl shadow-md transition-all duration-300 transform translate-y-12 opacity-0 pointer-events-none flex items-center space-x-2 text-xs font-semibold z-50";
+            }, 3000);
+        }
+
+        function formatTimeAgo(timestamp) {
+            if (!timestamp) return 'Just now';
+            let seconds;
+            if (timestamp.seconds) {
+                seconds = Math.floor((new Date() - timestamp.toDate()) / 1000);
+            } else {
+                seconds = Math.floor((new Date() - new Date(timestamp)) / 1000);
+            }
+            
+            const intervals = {
+                year: 31536000,
+                month: 2592000,
+                week: 604800,
+                day: 86400,
+                hour: 3600,
+                minute: 60
+            };
+
+            let counter;
+            for (const [key, value] of Object.entries(intervals)) {
+                counter = Math.floor(seconds / value);
+                if (counter > 0) {
+                    return `${counter} ${key}${counter === 1 ? '' : 's'} ago`;
+                }
+            }
+            return 'Just now';
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        function setupFormHandlers(fallback = false) {
+            const form = document.getElementById('publishForm');
+            const titleInput = document.getElementById('postTitle');
+            const authorInput = document.getElementById('postAuthor');
+            const contentInput = document.getElementById('postContent');
+            const wordCounter = document.getElementById('wordCounter');
+            const searchInput = document.getElementById('searchInput');
+
+            contentInput.addEventListener('input', () => {
+                const words = contentInput.value.trim().split(/\s+/).filter(Boolean).length;
+                wordCounter.textContent = `${words} word${words === 1 ? '' : 's'}`;
+            });
+
+            searchInput.addEventListener('input', () => {
+                updateFeed();
+            });
+
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+
+                const title = titleInput.value.trim();
+                const author = authorInput.value.trim() || 'Anonymous';
+                const content = contentInput.value.trim();
+
+                if (!title || !content) return;
+
+                const submitBtn = document.getElementById('publishBtn');
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<span>Sending...</span><svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+
+                if (fallback) {
+                    const newLocalPost = {
+                        id: 'local_' + Date.now(),
+                        title,
+                        author,
+                        content,
+                        createdAt: new Date().toISOString(),
+                        likes: 0
+                    };
+                    blogsList.unshift(newLocalPost);
+                    localStorage.setItem('local_fallback_blogs', JSON.stringify(blogsList));
+                    
+                    showToast("Published locally.");
+                    form.reset();
+                    wordCounter.textContent = "0 words";
+                    updateFeed();
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `<span>Publish Entry</span>`;
+                    navigateTo('feed');
+                } else {
+                    try {
+                        // Secure rule auth validation
+                        if (!auth.currentUser) throw new Error("Connection timed out.");
+
+                        const postCollection = collection(db, 'artifacts', appId, 'public', 'data', 'blogs');
+                        await addDoc(postCollection, {
+                            title,
+                            author,
+                            content,
+                            createdAt: serverTimestamp(),
+                            likes: 0
+                        });
+
+                        showToast("Your piece is now live!");
+                        form.reset();
+                        wordCounter.textContent = "0 words";
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = `<span>Publish Entry</span><svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>`;
+                        navigateTo('feed');
+                    } catch (err) {
+                        console.error("Transmission failed:", err);
+                        showToast("Publish restricted. Check local server configuration.", "error");
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = `<span>Publish Entry</span>`;
+                    }
+                }
+            };
+        }
+
+        window.likePost = async (blogId) => {
+            const isNowLiked = toggleLikedPost(blogId);
+            const isLocal = blogId.startsWith('local_');
+
+            if (isLocal) {
+                const target = blogsList.find(b => b.id === blogId);
+                if (target) {
+                    target.likes = (target.likes || 0) + (isNowLiked ? 1 : -1);
+                    localStorage.setItem('local_fallback_blogs', JSON.stringify(blogsList));
+                    updateFeed();
+                }
+            } else {
+                try {
+                    const blogRef = doc(db, 'artifacts', appId, 'public', 'data', 'blogs', blogId);
+                    const snap = await getDoc(blogRef);
+                    if (snap.exists()) {
+                        const currentLikes = snap.data().likes || 0;
+                        await updateDoc(blogRef, {
+                            likes: Math.max(0, currentLikes + (isNowLiked ? 1 : -1))
+                        });
+                    }
+                } catch (e) {
+                    console.error("Unable to record like:", e);
+                }
+            }
+        };
+
+        window.sharePost = (blogId, title) => {
+            const tempInput = document.createElement('input');
+            const customUrl = `${window.location.origin}${window.location.pathname}?post=${blogId}`;
+            tempInput.value = customUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Shared URL copied to clipboard.`);
+        };
+
+        window.toggleComments = (blogId) => {
+            if (expandedCommentsMap.has(blogId)) {
+                expandedCommentsMap.delete(blogId);
+            } else {
+                expandedCommentsMap.add(blogId);
+            }
+            updateFeed();
+        };
+
+        window.submitComment = async (event, blogId) => {
+            event.preventDefault();
+            const nameInput = document.getElementById(`commentorName-${blogId}`);
+            const textInput = document.getElementById(`commentText-${blogId}`);
+
+            const author = nameInput.value.trim() || 'Anonymous';
+            const text = textInput.value.trim();
+
+            if (!text) return;
+
+            const isLocal = blogId.startsWith('local_');
+
+            if (isLocal) {
+                const newComment = {
+                    id: 'local_comment_' + Date.now(),
+                    blogId,
+                    author,
+                    text,
+                    createdAt: new Date().toISOString()
+                };
+                commentsList.push(newComment);
+                localStorage.setItem('local_fallback_comments', JSON.stringify(commentsList));
+                nameInput.value = '';
+                textInput.value = '';
+                showToast("Note submitted.");
+                updateFeed();
+            } else {
+                try {
+                    const commentsColl = collection(db, 'artifacts', appId, 'public', 'data', 'comments');
+                    await addDoc(commentsColl, {
+                        blogId,
+                        author,
+                        text,
+                        createdAt: serverTimestamp()
+                    });
+                    nameInput.value = '';
+                    textInput.value = '';
+                    showToast("Note added to the conversation.");
+                    updateFeed();
+                } catch (e) {
+                    console.error("Unable to post comment:", e);
+                    showToast("Comment restricted by network conditions.", "error");
+                }
+            }
+        };
+
+        function updateFeed() {
+            const container = document.getElementById('blogFeed');
+            const searchVal = document.getElementById('searchInput').value.toLowerCase().trim();
+            
+            let filteredBlogs = blogsList;
+            if (searchVal) {
+                filteredBlogs = blogsList.filter(blog => 
+                    (blog.title && blog.title.toLowerCase().includes(searchVal)) || 
+                    (blog.author && blog.author.toLowerCase().includes(searchVal)) ||
+                    (blog.content && blog.content.toLowerCase().includes(searchVal))
+                );
+            }
+
+            document.getElementById('feedCountText').textContent = `${blogsList.length} total entries`;
+
+            if (filteredBlogs.length === 0) {
+                container.innerHTML = '';
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('emptyState').classList.add('hidden');
+            const likedList = getLikedPosts();
+
+            let feedHtml = '';
+
+            filteredBlogs.forEach(blog => {
+                const hasLiked = likedList.includes(blog.id);
+                
+                const blogComments = commentsList
+                    .filter(c => c.blogId === blog.id)
+                    .sort((a, b) => {
+                        const tA = a.createdAt?.seconds || (a.createdAt ? new Date(a.createdAt).getTime() / 1000 : 0);
+                        const tB = b.createdAt?.seconds || (b.createdAt ? new Date(b.createdAt).getTime() / 1000 : 0);
+                        return tA - tB; 
+                    });
+
+                const isExpanded = expandedCommentsMap.has(blog.id);
+                const paragraphs = escapeHtml(blog.content || '')
+                    .split('\n')
+                    .filter(p => p.trim() !== '')
+                    .map(p => `<p class="mb-4 text-stone-700 leading-relaxed font-serif text-base font-[300]">${p}</p>`)
+                    .join('');
+
+                const postDate = formatTimeAgo(blog.createdAt);
+
+                feedHtml += `
+                <article class="border-b border-blush-200/40 pb-12 last:border-0 relative" id="article-${blog.id}">
+                    <div class="mb-4">
+                        <h4 class="font-serif text-2xl tracking-tight text-stone-800 transition-colors mb-2">
+                            ${escapeHtml(blog.title || 'Untitled')}
+                        </h4>
+                        <div class="flex items-center gap-3 text-[11px] text-stone-400">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-blush-300"></span>
+                                by <strong class="text-stone-500 font-medium">${escapeHtml(blog.author || 'Anonymous')}</strong>
+                            </span>
+                            <span>•</span>
+                            <span>${postDate}</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-6 prose prose-stone max-w-none">
+                        ${paragraphs}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-5 text-xs text-stone-400 font-medium">
+                        <button onclick="likePost('${blog.id}')" 
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${hasLiked ? 'text-rose-500 bg-rose-50/70 border border-rose-100' : 'hover:text-rose-500 hover:bg-blush-50'}">
+                            <svg class="w-3.5 h-3.5 ${hasLiked ? 'fill-rose-500 stroke-rose-500' : 'stroke-current fill-none'}" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                            </svg>
+                            <span>${blog.likes || 0}</span>
+                        </button>
+
+                        <button onclick="toggleComments('${blog.id}')" 
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-blush-600 hover:bg-blush-50 transition-all ${isExpanded ? 'text-blush-600 bg-blush-50 border border-blush-100' : ''}">
+                            <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                            </svg>
+                            <span>${blogComments.length} reply${blogComments.length === 1 ? '' : 'ies'}</span>
+                        </button>
+
+                        <button onclick="sharePost('${blog.id}', '${escapeHtml(blog.title || 'Note')}')" 
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-stone-600 hover:bg-stone-50 transition-all">
+                            <svg class="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8.684 10.742l4.632-2.316m0 0a3 3 0 10-2.684-2.683 3 3 0 002.684 2.682zm-4.632 2.316l-4.632 2.316m0 0a3 3 0 102.684 2.683 3 3 0 00-2.684-2.682zm11.368 2.316a3 3 0 10-2.684-2.683 3 3 0 002.684 2.682z" />
+                            </svg>
+                            <span>Share</span>
+                        </button>
+                    </div>
+
+                    <!-- Comments drawer -->
+                    <div id="comments-drawer-${blog.id}" class="${isExpanded ? 'block' : 'hidden'} mt-5 pt-5 border-t border-blush-200/30 bg-white/40 rounded-2xl p-4 sm:p-5">
+                        <h5 class="text-[10px] font-semibold text-stone-400 uppercase tracking-widest mb-4">Replies</h5>
+                        
+                        <div class="space-y-3.5 mb-5 max-h-52 overflow-y-auto pr-2">
+                            ${blogComments.length === 0 ? `
+                                <p class="text-xs text-stone-400 font-serif italic text-center py-2">Leave a friendly word below.</p>
+                            ` : blogComments.map(comment => `
+                                <div class="bg-white/70 p-3 rounded-xl border border-blush-100/30 text-xs">
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <span class="font-semibold text-stone-600">${escapeHtml(comment.author)}</span>
+                                        <span class="text-stone-400 text-[9px]">${formatTimeAgo(comment.createdAt)}</span>
+                                    </div>
+                                    <p class="text-stone-500 leading-relaxed font-light">${escapeHtml(comment.text)}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <form onsubmit="submitComment(event, '${blog.id}')" class="space-y-2">
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="text" id="commentorName-${blog.id}"
+                                    class="col-span-1 bg-white/80 border border-blush-200/40 focus:border-blush-300 focus:outline-none rounded-xl p-2.5 text-xs text-stone-700 placeholder-stone-400/75"
+                                    placeholder="Your Name">
+                                <input type="text" id="commentText-${blog.id}" required
+                                    class="col-span-2 bg-white/80 border border-blush-200/40 focus:border-blush-300 focus:outline-none rounded-xl p-2.5 text-xs text-stone-700 placeholder-stone-400/75"
+                                    placeholder="Add a friendly reply...">
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" 
+                                    class="bg-blush-400 hover:bg-blush-500 text-white font-medium text-[11px] px-4 py-1.5 rounded-full transition-all active:scale-95">
+                                    Reply
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+                `;
+            });
+
+            container.innerHTML = feedHtml;
+
+            // Deep-link post scroll logic
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetPostId = urlParams.get('post');
+            if (targetPostId) {
+                const targetElement = document.getElementById(`article-${targetPostId}`);
+                if (targetElement) {
+                    setTimeout(() => {
+                        targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        targetElement.classList.add('bg-white/80', 'p-5', 'rounded-3xl', 'border-dashed', 'border-blush-300', 'shadow-sm');
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }, 500);
+                }
+            }
+        }
+
+        window.onload = function() {
+            initApp();
+        };
+    </script>
+</body>
+</html>
